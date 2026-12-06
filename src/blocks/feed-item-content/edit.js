@@ -13,7 +13,7 @@ import {
 } from '@wordpress/block-editor';
 import { PanelBody, SelectControl } from '@wordpress/components';
 import { decodeEntities } from '@wordpress/html-entities';
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 
 import CustomTagSelect from '../../components/custom-tag-select';
 
@@ -46,17 +46,19 @@ export default function Edit( {
 		customTag.length === 2
 			? custom[ customTag[ 0 ] ][ customTag[ 1 ] ]
 			: false;
-	console.log( { customContent } );
-	const content =
-		customContent !== false
-			? contentType === 'htmlNoImg'
-				? customContent.replace( /<img[^>]*>/g, '' )
-				: customContent
-			: context[ `feed-block/item/${ contentTypeMap[ contentType ] }` ];
+	let content =
+		context[ `feed-block/item/${ contentTypeMap[ contentType ] }` ];
+	if ( customContent !== false ) {
+		content =
+			contentType === 'htmlNoImg'
+				? customContent.replace( /<img[^>]*>/gi, '' )
+				: customContent;
+	}
 	let contentElement = (
 		<div { ...blockProps }>
-			{ __( '<Feed Item Content: %s>', 'feed-block' ).replace(
-				'%s',
+			{ sprintf(
+				/* translators: %s: custom tag name, or "default" */
+				__( '<Feed Item Content: %s>', 'feed-block' ),
 				customTagname ? customTag[ 1 ] : 'default'
 			) }
 		</div>
@@ -93,7 +95,7 @@ export default function Edit( {
 				/>
 			</BlockControls>
 			<InspectorControls>
-				<PanelBody title={ __( 'Content Settings' ) }>
+				<PanelBody title={ __( 'Content Settings', 'feed-block' ) }>
 					<CustomTagSelect
 						custom={ custom }
 						onChange={ ( newCustomTag ) =>
@@ -102,16 +104,24 @@ export default function Edit( {
 						selected={ customTag }
 					/>
 					<SelectControl
-						label={ __( 'Content Type' ) }
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+						label={ __( 'Content Type', 'feed-block' ) }
 						value={ contentType }
 						options={ [
 							{
-								label: __( 'Plain Text' ),
+								label: __( 'Plain Text', 'feed-block' ),
 								value: 'text',
 							},
-							{ label: __( 'HTML' ), value: 'html' },
 							{
-								label: __( 'HTML (images removed)' ),
+								label: __( 'HTML', 'feed-block' ),
+								value: 'html',
+							},
+							{
+								label: __(
+									'HTML (images removed)',
+									'feed-block'
+								),
 								value: 'htmlNoImg',
 							},
 						] }

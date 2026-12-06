@@ -7,7 +7,9 @@
 
 namespace FeedBlock\Feed;
 
-defined( 'ABSPATH' ) || exit;
+use function FeedBlock\Util\get_plain_text;
+use function FeedBlock\Util\load_html_fragment;
+use function FeedBlock\Util\save_html_fragment;
 
 /**
  * Registers the feed object cache group as non-persistent.
@@ -98,19 +100,20 @@ function get_feed( $url, $cache_time = null ) {
 	$items = $feed->get_items();
 	if ( ! empty( $items ) ) {
 		foreach ( $items as $feed_item ) {
+			// SimplePie returns null for missing elements.
+			$title       = (string) $feed_item->get_title();
+			$content     = (string) $feed_item->get_content();
+			$description = (string) $feed_item->get_description();
+
 			$item = array(
 				'id'                 => $feed_item->get_id(),
 				'url'                => $feed_item->get_permalink(),
-				// Note: JSON Feed's external_url has no real RSS equivalent, so it is omitted.
-				'title'              => wp_strip_all_tags(
-					wp_specialchars_decode(
-						$feed_item->get_title()
-					)
-				),
-				'content_html'       => $feed_item->get_content(),
-				'content_html_noimg' => $feed_item->get_content(),
-				'content_text'       => wp_specialchars_decode( wp_strip_all_tags( $feed_item->get_content() ) ),
-				'summary'            => wp_specialchars_decode( wp_strip_all_tags( $feed_item->get_description() ) ),
+				// JSON Feed external_url is omitted since RSS has no equivalent.
+				'title'              => get_plain_text( $title ),
+				'content_html'       => $content,
+				'content_html_noimg' => $content,
+				'content_text'       => get_plain_text( $content ),
+				'summary'            => get_plain_text( $description ),
 				'image'              => '',
 				'date_published'     => $feed_item->get_date( 'c' ),
 				'date_modified'      => $feed_item->get_updated_date( 'c' ),
@@ -156,31 +159,11 @@ function get_feed( $url, $cache_time = null ) {
 				}
 			}
 
-			// Find the primary image.
-			$image = false;
-
-			// Check for itunes:image.
-			$itunes_image = $feed_item->get_item_tags( SIMPLEPIE_NAMESPACE_ITUNES, 'image' );
-			if ( ! empty( $itunes_image ) ) {
-				$image = $itunes_image[0]['attribs']['']['href'];
-			}
-
-			// Check for enclosure with image type.
-			if ( ! $image ) {
-				$enclosure = $feed_item->get_enclosure();
-				if ( $enclosure ) {
-					$enclosure_type = $enclosure->get_type();
-					if ( $enclosure_type && strpos( $enclosure_type, 'image/' ) === 0 ) {
-						$image = $enclosure->get_link();
-					}
-				}
-			}
+			// Find the primary image, falling back to the first image in the content below.
+			$image = get_item_image( $feed_item );
 
 			// Parse and strip images from content, grab first image if needed.
-			$dom     = new \DOMDocument();
-			$content = $feed_item->get_content();
-			// Use XML encoding declaration for UTF-8 support and LIBXML_NOERROR to suppress HTML5 tag warnings.
-			$dom->loadHTML( '<?xml encoding="UTF-8">' . $content, LIBXML_NOERROR );
+			$dom    = load_html_fragment( $content );
 			$images = $dom->getElementsByTagName( 'img' );
 			if ( $images->length ) {
 				if ( ! $image ) {
@@ -190,12 +173,11 @@ function get_feed( $url, $cache_time = null ) {
 				// If an image is found, remove all img tags.
 				while ( $images->length > 0 ) {
 					$img = $images->item( 0 );
-					// parentNode is a native DOMNode property and cannot be renamed.
 					$img->parentNode->removeChild( $img ); // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
 				}
 
 				// Add noimg value.
-				$item['content_html_noimg'] = preg_replace( '/<img[^>]+\>/i', '', $dom->saveHTML() );
+				$item['content_html_noimg'] = save_html_fragment( $dom );
 			}
 
 			// Save found img URL.
@@ -227,9 +209,49 @@ function get_feed( $url, $cache_time = null ) {
 	 */
 	$json = apply_filters( 'feed_block_feed', $json, $feed );
 
-	// Memoize the feed for the remainder of the request. The group name must
-	// match the one used by wp_cache_get() above.
+	// Cache the feed.
 	wp_cache_set( $url, $json, 'feed-block' );
 
 	return $json;
+}
+
+/**
+ * Finds the primary image URL of a feed item from its tags.
+ *
+ * Does not look at the item content, see get_feed() for that fallback.
+ *
+ * @param \SimplePie_Item $feed_item The feed item object.
+ * @return string|false Image URL, or false if none found.
+ */
+function get_item_image( $feed_item ) {
+	// Check for itunes:image.
+	$itunes_image = $feed_item->get_item_tags( SIMPLEPIE_NAMESPACE_ITUNES, 'image' );
+	if ( ! empty( $itunes_image[0]['attribs']['']['href'] ) ) {
+		return $itunes_image[0]['attribs']['']['href'];
+	}
+
+	// Check for image enclosures, which includes media:content and Atom enclosure links.
+	$enclosures = $feed_item->get_enclosures();
+	if ( ! empty( $enclosures ) ) {
+		foreach ( $enclosures as $enclosure ) {
+			$link = $enclosure->get_link();
+			if ( ! $link ) {
+				continue;
+			}
+			if ( 'image' === $enclosure->get_medium() || 0 === strpos( (string) $enclosure->get_type(), 'image/' ) ) {
+				return $link;
+			}
+		}
+	}
+
+	// Check for item-level media:thumbnail. Some feeds (e.g. note.com) put the URL in the element text instead of a url attribute.
+	$media_thumbnail = $feed_item->get_item_tags( SIMPLEPIE_NAMESPACE_MEDIARSS, 'thumbnail' );
+	if ( ! empty( $media_thumbnail[0]['attribs']['']['url'] ) ) {
+		return $media_thumbnail[0]['attribs']['']['url'];
+	}
+	if ( ! empty( $media_thumbnail[0]['data'] ) ) {
+		return trim( $media_thumbnail[0]['data'] );
+	}
+
+	return false;
 }

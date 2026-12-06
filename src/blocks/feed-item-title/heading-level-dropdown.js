@@ -22,9 +22,9 @@ const POPOVER_PROPS = {
  *
  * @typedef WPHeadingLevelDropdownProps
  *
- * @property {number}                 selectedLevel The chosen heading level.
- * @property {(newValue:number)=>any} onChange      Callback to run when
- *                                                  toolbar value is changed.
+ * @property {number}                  selectedLevel The chosen heading level.
+ * @property {(newValue:number)=>void} onChange      Callback to run when
+ *                                                   toolbar value is changed.
  */
 
 /**
@@ -39,7 +39,7 @@ export default function HeadingLevelDropdown( { selectedLevel, onChange } ) {
 		<ToolbarDropdownMenu
 			popoverProps={ POPOVER_PROPS }
 			icon={ <HeadingLevelIcon level={ selectedLevel } /> }
-			label={ __( 'Change heading level' ) }
+			label={ __( 'Change heading level', 'feed-block' ) }
 			controls={ HEADING_LEVELS.map( ( targetLevel ) => {
 				{
 					const isActive = targetLevel === selectedLevel;
@@ -52,8 +52,8 @@ export default function HeadingLevelDropdown( { selectedLevel, onChange } ) {
 							/>
 						),
 						label: sprintf(
-							// translators: %s: heading level e.g: "1", "2", "3"
-							__( 'Heading %d' ),
+							// translators: %d: heading level e.g: "1", "2", "3"
+							__( 'Heading %d', 'feed-block' ),
 							targetLevel
 						),
 						isActive,

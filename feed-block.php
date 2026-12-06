@@ -3,21 +3,22 @@
  * Plugin Name:       Feed Loop Block
  * Plugin URI:        https://github.com/cr0ybot/feed-block
  * Description:       Advanced RSS & Atom feed block with configurable child blocks, similar to the Query Loop block.
- * Requires at least: 6.2
- * Requires PHP:      7.0
+ * Requires at least: 6.6
+ * Requires PHP:      7.4
  * Version:           0.6.0
  * Author:            Cory Hughart
  * Author URI:        https://coryhughart.com
  * License:           GPL-3.0-or-later
  * License URI:       https://www.gnu.org/licenses/gpl-3.0.html
  * Text Domain:       feed-block
+ * GitHub Plugin URI: https://github.com/AtsushiA/feed-block
+ * Primary Branch:    main
+ * Release Asset:     true
  *
  * @package           feed-block
  */
 
 namespace FeedBlock;
-
-defined( 'ABSPATH' ) || exit;
 
 // Import includes.
 require_once __DIR__ . '/includes/util.php';

@@ -73,11 +73,14 @@ const MemoizedFeedItemTemplateBlockPreview = memo(
  *
  * @see https://developer.wordpress.org/block-editor/reference-guides/block-api/block-edit-save/#edit
  *
- * @return {WPElement} Element to render.
+ * @param {Object} props          Block edit props.
+ * @param {string} props.clientId Block client ID.
+ * @param {Object} props.context  Block context.
+ *
+ * @return {Element} Element to render.
  */
-export default function Edit( {
-	clientId,
-	context: {
+export default function Edit( { clientId, context } ) {
+	const {
 		'feed-block/feedURL': feedURL,
 		'feed-block/itemsToShow': itemsToShow,
 		'feed-block/cacheTime': cacheTime,
@@ -85,8 +88,7 @@ export default function Edit( {
 			type: layoutType = 'flex',
 			columns = 1,
 		} = {},
-	},
-} ) {
+	} = context;
 	const [ activeBlockContextId, setActiveBlockContextId ] = useState();
 	const [ feed, setFeed ] = useState( null );
 	const [ isLoading, setIsLoading ] = useState( true );
@@ -154,7 +156,9 @@ export default function Edit( {
 	} );
 
 	if ( ! isLoading && ! feed?.items?.length ) {
-		return <p { ...blockProps }>{ __( 'No items found.' ) }</p>;
+		return (
+			<p { ...blockProps }>{ __( 'No items found.', 'feed-block' ) }</p>
+		);
 	}
 
 	return isLoading ? (

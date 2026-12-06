@@ -1,6 +1,10 @@
+![Feed Loop Block banner](./assets/banner-1544x500.png)
+
 # Feed Loop Block
 
 Advanced RSS and Atom feed block with configurable child blocks for the WordPress Gutenberg editor, similar to the Query Loop block.
+
+This plugin supports [Git Updater](https://github.com/afragen/git-updater) for updating the plugin from [GitHub releases](https://github.com/AtsushiA/feed-block/releases). Branch switching is not currently supported, since there are assets that need to be built for each release.
 
 ## Blocks
 
@@ -50,7 +54,7 @@ The summary can be limited to a certain number of words, and can optionally incl
 
 The Feed Item Image block is used to display the primary image of a feed item. It is similar to the Post Featured Image block.
 
-The image can come from either an `itunes:image` tag (in the case of a podcast feed) or the first HTML `img` tag in the primary content, in that order. You can also choose a different tag that includes an HTML `img` tag, though tags with `src` or `href` attributes are not yet supported.
+The image can come from an `itunes:image` tag (in the case of a podcast feed), an image enclosure or `media:content` tag, a `media:thumbnail` tag, or the first HTML `img` tag in the primary content, in that order. You can also choose a different tag that includes an HTML `img` tag, though tags with `src` or `href` attributes are not yet supported.
 
 The image can optionally link to the feed item's URL, and includes other settings such as an optional overlay, aspect ratio, and border options.
 
@@ -73,6 +77,41 @@ It does not currently support displaying the contents of a custom tag, nor can i
 ### Feed Loop - No Results
 
 The Feed Loop - No Results block is used to display text or other blocks when no feed items are found. It is similar to the No Results block used by the Query Loop block.
+
+## Development
+
+Requires [Node.js](https://nodejs.org/), [Composer](https://getcomposer.org/), and [Docker](https://www.docker.com/) for the local environment.
+
+```sh
+npm install
+composer install
+npm run build
+npm run env:start
+```
+
+The local WordPress site runs at http://localhost:8888 (user `admin`, password `password`) via [wp-env](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-env/). Debug logs are written to `logs/debug.log`. Use `npm run env:start:debug` to enable Xdebug, and `npm run env:stop` to stop the environment.
+
+### Testing
+
+PHP tests are split into two suites:
+
+* **Unit tests** in `tests/unit` cover the plugin's PHP logic, with WordPress functions mocked by [WP_Mock](https://wp-mock.gitbook.io/). They don't need WordPress or a database.
+* **Integration tests** in `tests/integration` cover block rendering and feed fetching through WordPress itself, in a separate wp-env test environment at http://localhost:8889 (configured in `.wp-env.test.json`). It has its own database, so the tests don't touch the development site.
+
+```sh
+composer test               # unit tests
+npm run build               # integration tests render the built blocks
+npm run env:test:start      # start the test environment
+npm run test:integration    # integration tests
+```
+
+`npm test` runs both. For coverage reports, run `vendor/bin/phpunit --coverage-text` with Xdebug or PCOV installed, or start the test environment with `npm run env:test:start -- --xdebug=coverage` and run `npm run test:integration -- --coverage-text`. Use `npm run env:test:stop` to stop the test environment.
+
+### Releasing
+
+1. As changes are merged, add them to an `= Unreleased =` section at the top of the changelog in `readme.txt`.
+2. On `main`, run `npm version patch` (or `minor`, `major`). This updates the version in `package.json`, `feed-block.php` and `readme.txt`, stamps the Unreleased heading with the date and version, and commits and tags the release.
+3. Run `git push --follow-tags`. The Release workflow builds the plugin and creates a GitHub release with `feed-block.zip` attached, using the changelog entry as the release notes. Tags with a suffix like `1.0.0-beta.1` are marked as prereleases.
 
 ## To Do
 

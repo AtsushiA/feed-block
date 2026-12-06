@@ -13,6 +13,7 @@ build/Release
 
 # Dependency directories
 node_modules/
+vendor/
 
 # Optional npm cache directory
 .npm
@@ -32,22 +33,12 @@ node_modules/
 # Build files
 build/
 
-# Composer dependencies
-/vendor/
+# Example files
+/examples/
 
-# wp-env
+# Local wp-env overrides
 .wp-env.override.json
-debug.log
-db.sql
+.wp-env.test.override.json
 
 # PHPUnit
 .phpunit.result.cache
-
-# macOS
-.DS_Store
-
-# Claude Code
-/.claude/
-
-# Example files
-/examples/

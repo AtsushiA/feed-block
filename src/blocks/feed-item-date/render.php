@@ -2,14 +2,18 @@
 /**
  * Block: feed-item-date, render.
  *
- * Global vars: $attributes, $content, $block.
- *
  * @package feed-block
  */
 
 use function FeedBlock\Util\get_block_border_attributes;
 
-defined( 'ABSPATH' ) || exit;
+/**
+ * Variables provided by WordPress when rendering the block.
+ *
+ * @var array     $attributes Block attributes.
+ * @var string    $content    Block default content.
+ * @var \WP_Block $block      Block instance.
+ */
 
 $datetime_format = array(
 	'datetime' => 'c',
@@ -28,18 +32,18 @@ if ( is_array( $attributes['customTag'] ) && ! empty( $attributes['customTag'] )
 	$custom_content = $is_custom_tag ? $block->context['feed-block/item/custom'][ $custom_tag[0] ][ $custom_tag[1] ] : $block->context[ 'feed-block/item/' . $custom_tag[0] ];
 }
 
-$default_input_format = 'datetime' === $attributes['dateType'] ? $datetime_format['date'] . ' ' . $datetime_format['time'] : $datetime_format[ $attributes['dateType'] ];
+$default_input_format = $attributes['dateType'] === 'datetime' ? $datetime_format['date'] . ' ' . $datetime_format['time'] : $datetime_format[ $attributes['dateType'] ];
 
-$default_display_format = 'time' === $attributes['dateType']
+$default_display_format = $attributes['dateType'] === 'time'
 	? get_option( 'time_format' )
-	: ( 'date' === $attributes['dateType']
+	: ( $attributes['dateType'] === 'date'
 		? get_option( 'date_format' )
 		: get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) );
 
-$custom_input_format = $attributes['inputFormat'] ? $attributes['inputFormat'] : $default_input_format;
+$custom_input_format = $attributes['inputFormat'] ?: $default_input_format;
 // Note: when using default date_published/date_modified, input is ATOM format.
-$input_format   = $is_custom_tag ? $custom_input_format : DateTIme::ATOM;
-$display_format = $attributes['displayFormat'] ? $attributes['displayFormat'] : $default_display_format;
+$input_format   = $is_custom_tag ? $custom_input_format : DateTime::ATOM;
+$display_format = $attributes['displayFormat'] ?: $default_display_format;
 
 $atts          = get_block_border_attributes( $attributes );
 $atts['class'] = implode(
@@ -65,7 +69,7 @@ if ( $datetime ) {
 	$content = $custom_content;
 }
 
-if ( '' === $content ) {
+if ( $content === '' ) {
 	return;
 }
 
@@ -73,6 +77,6 @@ $wrapper_attributes = get_block_wrapper_attributes( $atts );
 
 printf(
 	'<time %1$s>%2$s</time>',
-	$wrapper_attributes, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
+	$wrapper_attributes, // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by get_block_wrapper_attributes().
 	esc_html( $content )
 );

@@ -6,12 +6,13 @@ import { useSelect } from '@wordpress/data';
 import {
 	BlockControls,
 	InspectorControls,
-	useSetting,
+	useSettings,
 	useBlockProps,
 	useInnerBlocksProps,
 	store as blockEditorStore,
 } from '@wordpress/block-editor';
 import {
+	Notice,
 	PanelBody,
 	RangeControl,
 	TextControl,
@@ -20,7 +21,7 @@ import {
 	SelectControl,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import { edit, list, grid } from '@wordpress/icons';
+import { grid, list, pencil } from '@wordpress/icons';
 
 const TEMPLATE = [
 	[ 'feed-block/feed-item-template' ],
@@ -51,7 +52,8 @@ export default function FeedContent( {
 		const { getSettings } = select( blockEditorStore );
 		return { themeSupportsLayout: getSettings()?.supportsLayout };
 	}, [] );
-	const defaultLayout = useSetting( 'layout' ) || {};
+	const [ layoutSetting ] = useSettings( 'layout' );
+	const defaultLayout = layoutSetting || {};
 	const usedLayout = ! layout?.type
 		? { ...defaultLayout, ...layout, type: 'default' }
 		: { ...defaultLayout, ...layout };
@@ -71,19 +73,19 @@ export default function FeedContent( {
 
 	const toolbarControls = [
 		{
-			icon: edit,
-			title: __( 'Edit Feed URL' ),
+			icon: pencil,
+			title: __( 'Edit Feed URL', 'feed-block' ),
 			onClick: () => setIsEditing( true ),
 		},
 		{
 			icon: list,
-			title: __( 'List view' ),
+			title: __( 'List view', 'feed-block' ),
 			onClick: () => updateDisplayLayout( { type: 'list' } ),
 			isActive: displayLayout?.type === 'list',
 		},
 		{
 			icon: grid,
-			title: __( 'Grid view' ),
+			title: __( 'Grid view', 'feed-block' ),
 			onClick: () =>
 				updateDisplayLayout( {
 					type: 'flex',
@@ -98,8 +100,9 @@ export default function FeedContent( {
 			<InspectorControls>
 				<PanelBody title={ __( 'Feed Loop Settings', 'feed-block' ) }>
 					<RangeControl
+						__next40pxDefaultSize
 						__nextHasNoMarginBottom
-						label={ __( 'Number of items' ) }
+						label={ __( 'Number of items', 'feed-block' ) }
 						value={ itemsToShow }
 						onChange={ ( value ) =>
 							setAttributes( { itemsToShow: value } )
@@ -126,15 +129,16 @@ export default function FeedContent( {
 									: Math.max(
 											DEFAULT_MIN_CACHE_TIME,
 											parsed
-									  ),
+										),
 							} );
 						} }
 					/>
 					{ showColumnsControl && (
 						<>
 							<RangeControl
+								__next40pxDefaultSize
 								__nextHasNoMarginBottom
-								label={ __( 'Columns' ) }
+								label={ __( 'Columns', 'feed-block' ) }
 								value={ displayLayout.columns }
 								onChange={ ( value ) =>
 									updateDisplayLayout( { columns: value } )
@@ -148,20 +152,22 @@ export default function FeedContent( {
 									isDismissible={ false }
 								>
 									{ __(
-										'This column count exceeds the recommended amount and may cause visual breakage.'
+										'This column count exceeds the recommended amount and may cause visual breakage.',
+										'feed-block'
 									) }
 								</Notice>
 							) }
 						</>
 					) }
 				</PanelBody>
-				<PanelBody title={ __( 'Link Settings' ) }>
+				<PanelBody title={ __( 'Link Settings', 'feed-block' ) }>
 					<p className="description">
 						These link settings apply to any feed-specific link
 						elements within the Feed Loop.
 					</p>
 					<ToggleControl
-						label={ __( 'Open in new tab' ) }
+						__nextHasNoMarginBottom
+						label={ __( 'Open in new tab', 'feed-block' ) }
 						checked={ itemLinkTarget === '_blank' }
 						onChange={ ( nextIsNewTab ) => {
 							setAttributes( {
@@ -172,7 +178,9 @@ export default function FeedContent( {
 						} }
 					/>
 					<TextControl
-						label={ __( 'Link rel' ) }
+						__next40pxDefaultSize
+						__nextHasNoMarginBottom
+						label={ __( 'Link rel', 'feed-block' ) }
 						value={ itemLinkRel }
 						onChange={ ( nextRel ) => {
 							setAttributes( { itemLinkRel: nextRel } );
@@ -180,11 +188,16 @@ export default function FeedContent( {
 					/>
 				</PanelBody>
 			</InspectorControls>
-			<InspectorControls __experimentalGroup="advanced">
+			<InspectorControls group="advanced">
 				<SelectControl
-					label={ __( 'HTML element' ) }
+					__next40pxDefaultSize
+					__nextHasNoMarginBottom
+					label={ __( 'HTML element', 'feed-block' ) }
 					options={ [
-						{ label: __( 'Default (<div>)' ), value: 'div' },
+						{
+							label: __( 'Default (<div>)', 'feed-block' ),
+							value: 'div',
+						},
 						{ label: '<main>', value: 'main' },
 						{ label: '<section>', value: 'section' },
 						{ label: '<aside>', value: 'aside' },
