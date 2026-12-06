@@ -4,7 +4,7 @@ Tags:              block, rss, atom, feed
 Requires at least: 6.6
 Tested up to:      7.1
 Requires PHP:      7.4
-Stable tag:        0.6.0
+Stable tag:        0.7.0
 License:           GPL-3.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -53,7 +53,7 @@ Make sure your user account has the `unfiltered_html` capability, often reserved
 
 == Changelog ==
 
-= Unreleased =
+= 2026-12-06 0.7.0 =
 * Feature: Configurable feed cache time on the Feed Loop block (defaults to 720 minutes / 12 hours)
 * Fix: Feed object cache group is non-persistent so the cache time setting is respected with persistent object caches
 * Breaking Change: Requires WordPress 6.6 and PHP 7.4, tested up to WordPress 7.1
