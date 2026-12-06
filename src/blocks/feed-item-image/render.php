@@ -2,16 +2,22 @@
 /**
  * Block: feed-item-image, render.
  *
- * Global vars: $attributes, $content, $block.
- *
  * @package feed-block
  */
 
 use function FeedBlock\Util\get_block_feed_item_image_overlay_element_markup;
 use function FeedBlock\Util\get_block_border_attributes;
+use function FeedBlock\Util\get_html_attributes;
 use function FeedBlock\Util\get_img_url;
+use function FeedBlock\Util\get_item_link_attributes;
 
-defined( 'ABSPATH' ) || exit;
+/**
+ * Variables provided by WordPress when rendering the block.
+ *
+ * @var array     $attributes Block attributes.
+ * @var string    $content    Block default content.
+ * @var \WP_Block $block      Block instance.
+ */
 
 $custom_tag     = is_array( $attributes['customTag'] ) && count( $attributes['customTag'] ) === 2 ? $attributes['customTag'] : false;
 $custom_tagname = $custom_tag ? $custom_tag[1] : false;
@@ -73,24 +79,17 @@ if ( ! empty( $extra_styles ) ) {
 	$img_atts['style'] = empty( $img_atts['style'] ) ? $extra_styles : $img_atts['style'] . $extra_styles;
 }
 
-$img_atts      = array_map( 'esc_attr', $img_atts );
-$img_atts_html = '';
-foreach ( $img_atts as $name => $value ) {
-	$img_atts_html .= " $name=" . '"' . $value . '"';
-}
-
-$item_image = sprintf( '<img src="%1$s" %2$s />', esc_url( $img_url ), $img_atts_html );
+$item_image = sprintf( '<img src="%1$s"%2$s />', esc_url( $img_url ), get_html_attributes( $img_atts ) );
 
 if ( $is_link ) {
-	$link_url   = $block->context['feed-block/item/url'] ?? '';
-	$rel        = ! empty( $block->context['feed-block/itemLinkRel'] ) ? 'rel="' . esc_attr( $block->context['feed-block/itemLinkRel'] ) . '"' : '';
-	$height     = ! empty( $attributes['height'] ) ? 'style="' . esc_attr( safecss_filter_attr( 'height:' . $attributes['height'] ) ) . '"' : '';
+	$link_atts = get_item_link_attributes( $block->context );
+	if ( ! empty( $attributes['height'] ) ) {
+		$link_atts['style'] = safecss_filter_attr( 'height:' . $attributes['height'] );
+	}
 	$item_image = sprintf(
-		'<a href="%1$s" target="%2$s" %3$s %4$s>%5$s%6$s</a>',
-		esc_url( $link_url ),
-		esc_attr( $block->context['feed-block/itemLinkTarget'] ?? '_self' ),
-		$rel,
-		$height,
+		'<a href="%1$s"%2$s>%3$s%4$s</a>',
+		esc_url( $block->context['feed-block/item/url'] ?? '' ),
+		get_html_attributes( $link_atts ),
 		$item_image,
 		$overlay_markup
 	);
@@ -116,6 +115,6 @@ if ( ! $height && ! $width && ! $aspect_ratio ) {
 }
 ?>
 
-<figure <?php echo $wrapper_attributes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes. ?>>
-	<?php echo $item_image; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Image markup built from an esc_url_raw()-validated URL. ?>
+<figure <?php echo $wrapper_attributes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by get_block_wrapper_attributes(). ?>>
+	<?php echo $item_image; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Built from escaped parts above. ?>
 </figure>

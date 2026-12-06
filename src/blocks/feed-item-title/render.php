@@ -2,20 +2,26 @@
 /**
  * Block: feed-item-title, render.
  *
- * Global vars: $attributes, $content, $block.
- *
  * @package feed-block
  */
 
-defined( 'ABSPATH' ) || exit;
+use function FeedBlock\Util\get_html_attributes;
+use function FeedBlock\Util\get_item_link_attributes;
+use function FeedBlock\Util\get_plain_text;
+
+/**
+ * Variables provided by WordPress when rendering the block.
+ *
+ * @var array     $attributes Block attributes.
+ * @var string    $content    Block default content.
+ * @var \WP_Block $block      Block instance.
+ */
 
 $custom_tag     = is_array( $attributes['customTag'] ) && count( $attributes['customTag'] ) === 2 ? $attributes['customTag'] : false;
 $custom_tagname = $custom_tag ? $custom_tag[1] : false;
 $custom_content = $custom_tag ? $block->context['feed-block/item/custom'][ $custom_tag[0] ][ $custom_tag[1] ] : false;
 
-$content = wp_strip_all_tags(
-	wp_specialchars_decode( $custom_content ? $custom_content : $block->context['feed-block/item/title'] )
-);
+$content = esc_html( get_plain_text( $custom_content ? $custom_content : $block->context['feed-block/item/title'] ) );
 $tagname = 'h2';
 if ( isset( $attributes['level'] ) ) {
 	$tagname = 0 === $attributes['level'] ? 'p' : 'h' . $attributes['level'];
@@ -24,13 +30,11 @@ if ( isset( $attributes['level'] ) ) {
 $align_class_name = empty( $attributes['textAlign'] ) ? '' : "has-text-align-{$attributes['textAlign']}";
 
 if ( isset( $attributes['isLink'] ) && $attributes['isLink'] && isset( $block->context['feed-block/item/url'] ) ) {
-	$rel     = ! empty( $block->context['feed-block/itemLinkRel'] ) ? 'rel="' . esc_attr( $block->context['feed-block/itemLinkRel'] ) . '"' : '';
 	$content = sprintf(
-		'<a href="%1$s" target="%2$s" %3$s>%4$s</a>',
+		'<a href="%1$s"%2$s>%3$s</a>',
 		esc_url( $block->context['feed-block/item/url'] ),
-		esc_attr( $block->context['feed-block/itemLinkTarget'] ?? '_blank' ),
-		$rel,
-		esc_html( $block->context['feed-block/item/title'] )
+		get_html_attributes( get_item_link_attributes( $block->context ) ),
+		$content
 	);
 }
 

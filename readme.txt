@@ -1,8 +1,10 @@
 === Feed Loop Block ===
 Contributors:      cr0ybot
 Tags:              block, rss, atom, feed
-Tested up to:      6.8
-Stable tag:        0.6.0
+Requires at least: 6.6
+Tested up to:      7.1
+Requires PHP:      7.4
+Stable tag:        0.7.0
 License:           GPL-3.0-or-later
 License URI:       https://www.gnu.org/licenses/gpl-3.0.html
 
@@ -42,15 +44,38 @@ These blocks can be placed outside of the Feed Item Template to display informat
 Make sure your user account has the `unfiltered_html` capability, often reserved only for the admin role. This is a security feature to prevent users from accidentally adding malicious code to their posts.
 
 
+== Screenshots ==
+
+1. Each part of a feed item is its own block, arranged in the Feed Item Template like the Query Loop.
+2. Switch between list and grid layouts.
+3. Configure each feed item block, like linking the image or showing content from a custom feed tag.
+
+
 == Changelog ==
 
-= 2026-07-01 0.6.0 =
+= 2026-12-06 0.7.0 =
 * Feature: Configurable feed cache time on the Feed Loop block (defaults to 720 minutes / 12 hours)
+* Fix: Feed object cache group is non-persistent so the cache time setting is respected with persistent object caches
+* Breaking Change: Requires WordPress 6.6 and PHP 7.4, tested up to WordPress 7.1
+* Breaking Change: Linked Feed Item Image blocks now link to the feed item instead of the image file
+* Feature: Git Updater support for updating from GitHub releases
+* Feature: Image enclosures and media:thumbnail tags are checked for the default feed item image
+* Feature: Linked Feed Item Image blocks use the item title as alt text
+* Fix: Parsed feeds not being read from the object cache
+* Fix: Feed Item Link rel and target values rendering incorrectly
+* Fix: Linked Feed Item Title blocks not using custom tag content
+* Fix: Encoded markup and entities like &#039; showing in titles and summaries
+* Fix: Unescaped output in Feed Item Title and Summary blocks
+* Fix: Feed Item Content blank after images were removed
+* Fix: Linked images ignoring the aspect ratio setting
+* Fix: No Results block never rendering on the front-end
+* Fix: Missing feed item title, content or description returning null instead of an empty string
+* Fix: Replace deprecated mb_convert_encoding
+
+= 2026-07-01 0.6.0 (fork) =
+* Feature: Configurable feed cache time on the Feed Loop block
 * Feature: Enclosure image support
-* Fix: Object cache group name mismatch; the feed object cache now works as a per-request memoization layer
-* Fix: Security issues identified in a security audit
-* Fix: PHP 8.2+ deprecations and HTML5 tag warnings
-* Dev: Added phpcs, PHPUnit, wp-env, and GitHub Actions CI/release tooling
+* Fix: Object cache group name mismatch
 
 = 2023-05-03 0.5.0 =
 * Feature: Custom block icon

@@ -3,51 +3,37 @@ name: Release
 on:
   push:
     tags:
-      - '[0-9]+.[0-9]+.[0-9]+'
+      - '[0-9]+.[0-9]+.[0-9]+*'
 
 permissions:
   contents: write
 
 jobs:
   release:
-    name: Create Release
     runs-on: ubuntu-latest
-    env:
-      SLUG: feed-block
-      VERSION: ${{ github.ref_name }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - name: Verify version matches plugin header
-        run: |
-          HEADER_VERSION=$(grep -oP 'Version:\s*\K[0-9]+\.[0-9]+\.[0-9]+' "${SLUG}.php")
-          if [ "$HEADER_VERSION" != "$VERSION" ]; then
-            echo "::error::Tag version ($VERSION) does not match plugin header version ($HEADER_VERSION)"
-            exit 1
-          fi
-
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
-          node-version: 20
+          node-version-file: .nvmrc
           cache: npm
 
-      - name: Build blocks
-        run: |
-          npm ci
-          npm run build
+      - run: npm ci --no-audit --no-fund
 
-      - name: Create plugin zip
-        run: |
-          STAGING="${RUNNER_TEMP}/${SLUG}"
-          mkdir -p "$STAGING"
-          rsync -a \
-            --exclude='.git' \
-            --exclude-from=<(grep -vE '^\s*#|^\s*$' .distignore) \
-            ./ "$STAGING/"
-          ( cd "$RUNNER_TEMP" && zip -r "${GITHUB_WORKSPACE}/${SLUG}-${VERSION}.zip" "$SLUG" )
+      - run: npm run build
 
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          files: ${{ env.SLUG }}-${{ env.VERSION }}.zip
-          generate_release_notes: true
+      - run: npm run plugin-zip
+
+      # Uses the tag's readme.txt changelog entry as the release notes.
+      - name: Create release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          awk -v tag="$TAG" '
+            /^= / { if (found) exit; if ($0 ~ " " tag " =$") { found = 1; next } }
+            found
+          ' readme.txt > notes.md
+          prerelease=$([[ "$TAG" == *-* ]] && echo --prerelease || true)
+          gh release create "$TAG" feed-block.zip --title "$TAG" --notes-file notes.md --verify-tag $prerelease

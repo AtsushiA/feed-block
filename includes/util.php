@@ -7,8 +7,6 @@
 
 namespace FeedBlock\Util;
 
-defined( 'ABSPATH' ) || exit;
-
 /**
  * Generate markup for the HTML element that will be used for the overlay.
  *
@@ -75,6 +73,39 @@ function get_block_feed_item_image_overlay_element_markup( $attributes ) {
 }
 
 /**
+ * Get the rel and target attributes for links to a feed item, skipping empty values.
+ *
+ * @param array $context Block context.
+ *
+ * @return array Unescaped attribute values keyed by attribute name.
+ */
+function get_item_link_attributes( $context ) {
+	$atts = array();
+	if ( ! empty( $context['feed-block/itemLinkRel'] ) ) {
+		$atts['rel'] = $context['feed-block/itemLinkRel'];
+	}
+	if ( ! empty( $context['feed-block/itemLinkTarget'] ) ) {
+		$atts['target'] = $context['feed-block/itemLinkTarget'];
+	}
+	return $atts;
+}
+
+/**
+ * Build an escaped HTML attribute string, with a leading space for each attribute.
+ *
+ * @param array $atts Unescaped attribute values keyed by attribute name.
+ *
+ * @return string
+ */
+function get_html_attributes( $atts ) {
+	$html = '';
+	foreach ( $atts as $name => $value ) {
+		$html .= sprintf( ' %s="%s"', esc_attr( $name ), esc_attr( $value ) );
+	}
+	return $html;
+}
+
+/**
  * Generates class names and styles to apply the border support styles
  *
  * @param array $attributes The block attributes.
@@ -126,19 +157,70 @@ function get_block_border_attributes( $attributes ) {
 }
 
 /**
+ * Parse a UTF-8 HTML fragment into a DOMDocument without adding doctype or html wrappers.
+ *
+ * @param string $html HTML fragment.
+ *
+ * @return \DOMDocument
+ */
+function load_html_fragment( $html ) {
+	$dom             = new \DOMDocument();
+	$internal_errors = libxml_use_internal_errors( true );
+
+	// See https://stackoverflow.com/a/28502287/900971
+	// The XML declaration keeps libxml from reading UTF-8 as ISO-8859-1.
+	$dom->loadHTML( '<?xml encoding="UTF-8"><body>' . $html . '</body>', LIBXML_HTML_NOIMPLIED | LIBXML_HTML_NODEFDTD );
+
+	// libxml warns about HTML5 elements like figure.
+	libxml_clear_errors();
+	libxml_use_internal_errors( $internal_errors );
+
+	return $dom;
+}
+
+/**
+ * Serialize a DOMDocument created by load_html_fragment() back to an HTML fragment.
+ *
+ * @param \DOMDocument $dom Document to serialize.
+ *
+ * @return string HTML fragment.
+ */
+function save_html_fragment( \DOMDocument $dom ) {
+	$body = $dom->getElementsByTagName( 'body' )->item( 0 );
+	if ( ! $body ) {
+		return '';
+	}
+
+	$html = '';
+	foreach ( $body->childNodes as $node ) { // phpcs:ignore WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase
+		$html .= $dom->saveHTML( $node );
+	}
+	return $html;
+}
+
+/**
  * Get a URL from an img tag in an HTML string.
  *
- * @param string $html     The HTML string to search.
- * @param string $encoding The source encoding of the HTML string. Default 'UTF-8'.
- * @return string The image URL, or an empty string if none is found.
+ * @param string $html HTML string.
+ *
+ * @return string Image URL, or empty string if none found.
  */
-function get_img_url( $html, $encoding = 'UTF-8' ) {
-	$dom = new \DOMDocument();
-	// Convert the encoding, otherwise the markup is interpreted as ISO-8859-1.
-	$dom->loadHTML( mb_convert_encoding( $html, 'HTML-ENTITIES', $encoding ) );
+function get_img_url( $html ) {
+	$dom    = load_html_fragment( $html );
 	$images = $dom->getElementsByTagName( 'img' );
 	if ( $images->length ) {
 		return $images->item( 0 )->getAttribute( 'src' );
 	}
 	return '';
+}
+
+/**
+ * Convert feed HTML to plain text, decoding all entities so encoded markup is stripped too.
+ *
+ * @param string $html HTML string.
+ *
+ * @return string Plain text, unescaped.
+ */
+function get_plain_text( $html ) {
+	return wp_strip_all_tags( html_entity_decode( (string) $html, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
 }

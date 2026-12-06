@@ -2,14 +2,19 @@
 /**
  * Block: feed-item-link, render.
  *
- * Global vars: $attributes, $content, $block.
- *
  * @package feed-block
  */
 
 use function FeedBlock\Util\get_block_border_attributes;
+use function FeedBlock\Util\get_item_link_attributes;
 
-defined( 'ABSPATH' ) || exit;
+/**
+ * Variables provided by WordPress when rendering the block.
+ *
+ * @var array     $attributes Block attributes.
+ * @var string    $content    Block default content.
+ * @var \WP_Block $block      Block instance.
+ */
 
 $text = $attributes['text'] ?? '';
 
@@ -17,21 +22,14 @@ if ( empty( $text ) ) {
 	return;
 }
 
-$atts = get_block_border_attributes( $attributes );
-
-$rel = ! empty( $block->context['feed-block/itemLinkRel'] ) ? 'rel="' . esc_attr( $block->context['feed-block/itemLinkRel'] ) . '"' : '';
-if ( ! empty( $rel ) ) {
-	$atts['rel'] = $rel;
-}
-
-$target = ! empty( $block->context['feed-block/itemLinkTarget'] ) ? 'target="' . esc_attr( $block->context['feed-block/itemLinkTarget'] ) . '"' : '';
-if ( ! empty( $target ) ) {
-	$atts['target'] = $target;
-}
+$atts = array_merge(
+	get_block_border_attributes( $attributes ),
+	get_item_link_attributes( $block->context )
+);
 
 printf(
 	'<a href="%1$s" %2$s>%3$s</a>',
-	esc_url( $block->context['feed-block/item/url'] ),
-	get_block_wrapper_attributes( $atts ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes.
+	esc_url( $block->context['feed-block/item/url'] ?? '' ),
+	get_block_wrapper_attributes( $atts ), // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by get_block_wrapper_attributes().
 	esc_html( $text )
 );

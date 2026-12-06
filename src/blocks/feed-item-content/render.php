@@ -2,12 +2,16 @@
 /**
  * Block: feed-item-content, render.
  *
- * Global vars: $attributes, $content, $block.
- *
  * @package feed-block
  */
 
-defined( 'ABSPATH' ) || exit;
+/**
+ * Variables provided by WordPress when rendering the block.
+ *
+ * @var array     $attributes Block attributes.
+ * @var string    $content    Block default content.
+ * @var \WP_Block $block      Block instance.
+ */
 
 $content_type_map = array(
 	'text'      => 'content_text',
@@ -19,10 +23,10 @@ $custom_tag     = is_array( $attributes['customTag'] ) && count( $attributes['cu
 $custom_tagname = $custom_tag ? $custom_tag[1] : false;
 $custom_content = $custom_tag ? $block->context['feed-block/item/custom'][ $custom_tag[0] ][ $custom_tag[1] ] : false;
 
-$content = false !== $custom_content // Empty string is valid content.
+$content = $custom_content !== false // Empty string is valid content.
 	? (
 		'htmlNoImg' === $attributes['contentType']
-			? preg_replace( '/<img[^>]*>/g', '', $custom_content )
+			? preg_replace( '/<img[^>]*>/i', '', $custom_content )
 			: $custom_content
 	) : $block->context[ 'feed-block/item/' . $content_type_map[ $attributes['contentType'] ] ];
 if ( 'text' === $attributes['contentType'] ) {
@@ -40,6 +44,6 @@ if ( $custom_tagname ) {
 $wrapper_attributes = get_block_wrapper_attributes( $atts );
 ?>
 
-<div <?php echo $wrapper_attributes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- get_block_wrapper_attributes() returns escaped attributes. ?>>
+<div <?php echo $wrapper_attributes; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Escaped by get_block_wrapper_attributes(). ?>>
 	<?php echo wp_kses_post( $content ); ?>
 </div>
