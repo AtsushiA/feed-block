@@ -18,7 +18,7 @@ In the block settings you can configure the number of items to show, the link `r
 
 The **Cache time** setting (in minutes) controls how long a fetched feed is cached before it is retrieved from the source again. The default is `720` minutes (12 hours), matching WordPress's default feed cache lifetime.
 
-The value is applied through WordPress's `wp_feed_cache_transient_lifetime` filter, so the feed transient stored by `fetch_feed()` respects the configured duration. Within a single request the feed is also memoized via a non-persistent object cache group (`feed-block`) to avoid rebuilding the feed multiple times.
+The value overrides WordPress's `wp_feed_cache_transient_lifetime` filter for that feed only, so both SimplePie's freshness check and the feed transient stored by `fetch_feed()` use the configured duration. Parsed feeds kept in the object cache (`feed-block` group) expire after the same time.
 
 ### Feed Item Template
 
@@ -78,6 +78,43 @@ It does not currently support displaying the contents of a custom tag, nor can i
 
 The Feed Loop - No Results block is used to display text or other blocks when no feed items are found. It is similar to the No Results block used by the Query Loop block.
 
+### Feed Title
+
+The Feed Title block is used to display the title of the feed. It is similar to the Site Title block, and can be placed anywhere inside the Feed Loop block.
+
+The title can optionally link to the feed's website, and includes other typography settings.
+
+### Feed Description
+
+The Feed Description block is used to display the description of the feed. It is similar to the Site Tagline block, and can be placed anywhere inside the Feed Loop block.
+
+### Feed Image
+
+The Feed Image block is used to display the image or icon of the feed. It is similar to the Site Logo block, and can be placed anywhere inside the Feed Loop block.
+
+The image can optionally link to the feed's website, and includes width and border radius settings.
+
+## Block Bindings
+
+Core blocks inside the Feed Item Template can show feed item data, and core blocks anywhere in the Feed Loop can show data about the feed itself, with the `feed-block/item` [block bindings](https://developer.wordpress.org/block-editor/reference-guides/block-api/block-bindings/) source. In WordPress 6.9 and later, connect a block attribute to a feed item field from the Attributes panel in the block settings. In earlier versions, add the binding in the code editor:
+
+```html
+<!-- wp:heading {"metadata":{"bindings":{"content":{"source":"feed-block/item","args":{"field":"title"}}}}} -->
+<h2 class="wp-block-heading"></h2>
+<!-- /wp:heading -->
+```
+
+Available fields:
+
+* `title`, `summary`, `content` (plain text), and `author`
+* `url` and `image`
+* `date_published` and `date_modified`, in ISO 8601 format for the Date block
+* `link_rel` and `link_target`, the Feed Loop block's link settings for the Button block
+* `custom`, the plain text content of a custom tag, with `namespace` (the namespace URL) and `tag` arguments
+* `feed_title`, `feed_description`, `feed_link` (the feed's website), and `feed_icon` (the feed's image), which work anywhere in the Feed Loop block
+
+Which blocks and attributes can be bound depends on the WordPress version. For example, the Paragraph, Heading, Image, and Button blocks can be bound in all supported versions, and the Date block from 6.9.
+
 ## Development
 
 Requires [Node.js](https://nodejs.org/), [Composer](https://getcomposer.org/), and [Docker](https://www.docker.com/) for the local environment.
@@ -90,6 +127,8 @@ npm run env:start
 ```
 
 The local WordPress site runs at http://localhost:8888 (user `admin`, password `password`) via [wp-env](https://developer.wordpress.org/block-editor/reference-guides/packages/packages-env/). Debug logs are written to `logs/debug.log`. Use `npm run env:start:debug` to enable Xdebug, and `npm run env:stop` to stop the environment.
+
+Leave `version` out of each block's `block.json`. The build sets it to a hash of the block's built scripts and styles, so browsers load updated CSS after a plugin update. A version set by hand is kept as is.
 
 ### Testing
 
@@ -109,12 +148,11 @@ npm run test:integration    # integration tests
 
 ### Releasing
 
-1. As changes are merged, add them to an `= Unreleased =` section at the top of the changelog in `readme.txt`.
-2. On `main`, run `npm version patch` (or `minor`, `major`). This updates the version in `package.json`, `feed-block.php` and `readme.txt`, stamps the Unreleased heading with the date and version, and commits and tags the release.
+1. As changes are merged, add them to an `= Unreleased =` section at the top of the changelog in `readme.txt`. In new code, use `@since NEXT_VERSION` instead of guessing the version number.
+2. On `main`, run `npm version patch` (or `minor`, `major`). This updates the version in `package.json`, `feed-block.php` and `readme.txt`, stamps the Unreleased heading with the date and version, replaces `NEXT_VERSION` in `feed-block.php`, `includes` and `src`, and commits and tags the release.
 3. Run `git push --follow-tags`. The Release workflow builds the plugin and creates a GitHub release with `feed-block.zip` attached, using the changelog entry as the release notes. Tags with a suffix like `1.0.0-beta.1` are marked as prereleases.
 
 ## To Do
 
-* [ ] Add support for displaying top-level feed attributes, such as title, description, icon, and authors.
 * [ ] Add support for getting the image source from tag attributes.
 * [ ] Add support for displaying enclosure media (audio/video).

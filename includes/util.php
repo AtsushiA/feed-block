@@ -73,7 +73,7 @@ function get_block_feed_item_image_overlay_element_markup( $attributes ) {
 }
 
 /**
- * Get the rel and target attributes for links to a feed item, skipping empty values.
+ * Get rel and target attributes for feed item links, skipping empty values.
  *
  * @param array $context Block context.
  *
@@ -91,7 +91,19 @@ function get_item_link_attributes( $context ) {
 }
 
 /**
- * Build an escaped HTML attribute string, with a leading space for each attribute.
+ * Gets a feed item's custom tag content, which may be missing from some items.
+ *
+ * @param array    $context    Block context.
+ * @param string[] $custom_tag Namespace URL and tag name.
+ *
+ * @return string
+ */
+function get_custom_tag_content( $context, $custom_tag ) {
+	return (string) ( $context['feed-block/item/custom'][ $custom_tag[0] ][ $custom_tag[1] ] ?? '' );
+}
+
+/**
+ * Build an escaped HTML attribute string, each attribute with a leading space.
  *
  * @param array $atts Unescaped attribute values keyed by attribute name.
  *
@@ -157,7 +169,7 @@ function get_block_border_attributes( $attributes ) {
 }
 
 /**
- * Parse a UTF-8 HTML fragment into a DOMDocument without adding doctype or html wrappers.
+ * Parse a UTF-8 HTML fragment into a DOMDocument without doctype or html tags.
  *
  * @param string $html HTML fragment.
  *
@@ -179,7 +191,7 @@ function load_html_fragment( $html ) {
 }
 
 /**
- * Serialize a DOMDocument created by load_html_fragment() back to an HTML fragment.
+ * Serialize a DOMDocument from load_html_fragment() back to an HTML fragment.
  *
  * @param \DOMDocument $dom Document to serialize.
  *
@@ -215,7 +227,8 @@ function get_img_url( $html ) {
 }
 
 /**
- * Convert feed HTML to plain text, decoding all entities so encoded markup is stripped too.
+ * Convert feed HTML to plain text, decoding all entities so encoded markup is
+ * stripped too.
  *
  * @param string $html HTML string.
  *
@@ -223,4 +236,20 @@ function get_img_url( $html ) {
  */
 function get_plain_text( $html ) {
 	return wp_strip_all_tags( html_entity_decode( (string) $html, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) );
+}
+
+/**
+ * Checks whether a URL is this site's home or WordPress address, ignoring
+ * scheme, case and trailing slashes.
+ *
+ * @param string $url URL to check.
+ *
+ * @return bool
+ */
+function is_site_url( $url ) {
+	$normalize = function ( $value ) {
+		return rtrim( strtolower( preg_replace( '#^https?://#i', '', trim( (string) $value ) ) ), '/' );
+	};
+
+	return in_array( $normalize( $url ), array( $normalize( home_url() ), $normalize( site_url() ) ), true );
 }
