@@ -2,13 +2,17 @@
 	"$schema": "https://schemas.wp.org/trunk/block.json",
 	"apiVersion": 3,
 	"name": "feed-block/feed-no-results",
-	"version": "0.1.0",
 	"title": "Feed Loop - No Results",
 	"category": "widgets",
 	"icon": "rss",
 	"description": "Contains the block elements used to render content when no feed items are found.",
 	"parent": [ "feed-block/feed" ],
 	"usesContext": [ "feed-block/feedURL", "feed-block/cacheTime" ],
+	"example": {
+		"innerBlocks": [
+			{ "name": "core/paragraph", "attributes": { "content": "No results found." } }
+		]
+	},
 	"supports": {
 		"__experimentalLayout": true,
 		"anchor": true,

@@ -29,8 +29,7 @@ const TEMPLATE = [
 ];
 const DEFAULT_MIN_ITEMS = 1;
 const DEFAULT_MAX_ITEMS = 20;
-// Minimum cache time in minutes. A value of 0 would make the feed cache never
-// expire, so we keep the lower bound at 1 minute.
+// Minimum cache time in minutes.
 const DEFAULT_MIN_CACHE_TIME = 1;
 
 export default function FeedContent( {
@@ -112,6 +111,7 @@ export default function FeedContent( {
 						required
 					/>
 					<TextControl
+						__next40pxDefaultSize
 						__nextHasNoMarginBottom
 						type="number"
 						label={ __( 'Cache time (minutes)', 'feed-block' ) }
@@ -119,7 +119,7 @@ export default function FeedContent( {
 							'How long the fetched feed is cached before it is retrieved again. Default is 720 minutes (12 hours).',
 							'feed-block'
 						) }
-						value={ cacheTime }
+						value={ cacheTime ?? '' }
 						min={ DEFAULT_MIN_CACHE_TIME }
 						onChange={ ( value ) => {
 							const parsed = parseInt( value, 10 );

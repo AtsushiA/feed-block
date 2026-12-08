@@ -35,6 +35,13 @@ The Feed Loop Block comes with a number of blocks that can be used to display th
 These blocks can be placed outside of the Feed Item Template to display information about the feed itself.
 
 * Feed No Results
+* Feed Title
+* Feed Description
+* Feed Image
+
+= Block Bindings =
+
+Core blocks like Paragraph, Heading, Image, and Button can also show feed item data inside the Feed Item Template, or the feed's title, description, website, and image anywhere in the Feed Loop, using the Feed Item block bindings source.
 
 
 == Frequently Asked Questions ==
@@ -52,6 +59,21 @@ Make sure your user account has the `unfiltered_html` capability, often reserved
 
 
 == Changelog ==
+
+= Unreleased =
+* Breaking Change: Feeds from the site's own home page are refused, allow them with the `feed_block_allow_site_url` filter
+* Breaking Change: The editor fetches feeds from the `feed-block/v1/feed` REST route, replacing the `feed_block_get_feed` AJAX action
+* Feature: Feed Title, Feed Description, and Feed Image blocks for showing information about the feed
+* Feature: Feed title, description, website, and image bindings for core blocks anywhere in the Feed Loop
+* Feature: Feed Item block bindings source, for showing feed item data in core blocks
+* Feature: Transforms from the Feed Item Title, Summary, Content, Image, and Link blocks, and the Feed Title, Description, and Image blocks, to core blocks connected with block bindings
+* Feature: Transforms between Feed Item Summary and Content blocks
+* Feature: Feed Item Title, Summary and Content blocks render nothing for items without that text
+* Feature: Block previews in the inserter
+* Feature: Feed errors are shown in the editor instead of "No items found"
+* Fix: Block styles being cached by browsers after plugin updates
+* Fix: PHP warnings for feed items missing a selected custom tag
+* Fix: Feed Loop cache time now also sets the feed transient lifetime, and parsed feeds in a persistent object cache expire after the cache time
 
 = 2026-12-06 0.7.0 =
 * Feature: Configurable feed cache time on the Feed Loop block (defaults to 720 minutes / 12 hours)

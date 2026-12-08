@@ -8,58 +8,71 @@
 namespace FeedBlock\Feed;
 
 use function FeedBlock\Util\get_plain_text;
+use function FeedBlock\Util\is_site_url;
 use function FeedBlock\Util\load_html_fragment;
 use function FeedBlock\Util\save_html_fragment;
 
 /**
- * Registers the feed object cache group as non-persistent.
+ * Gets the feed cache time, in seconds, from a Feed Loop block context.
  *
- * The object cache is only used as a per-request memoization layer so that
- * repeated get_feed() calls for the same URL within a single request (e.g. the
- * Feed Item Template and Feed Loop - No Results blocks) do not rebuild the feed
- * array multiple times. Cross-request caching is handled by the feed transient
- * inside fetch_feed(), whose lifetime is controlled by the block's cache time
- * setting. Marking the group non-persistent prevents a persistent object cache
- * (e.g. Redis) from storing the feed indefinitely and overriding that setting.
+ * @param array $context Block context.
+ * @return int|null Cache time in seconds, or null for the default.
  */
-function register_cache_group() {
-	wp_cache_add_non_persistent_groups( 'feed-block' );
+function get_context_cache_time( $context ) {
+	$minutes = isset( $context['feed-block/cacheTime'] ) ? (int) $context['feed-block/cacheTime'] : 0;
+	return $minutes > 0 ? $minutes * 60 : null;
 }
-add_action( 'init', __NAMESPACE__ . '\\register_cache_group' );
 
 /**
  * Fetches an Feed Loop contents and returns a JSONFeed-compatible array.
  *
  * @param string   $url        The feed URL.
  * @param int|null $cache_time Optional. How long, in seconds, the fetched feed
- *                             should be cached before it is retrieved again.
- *                             When null or not a positive integer, WordPress's
- *                             default feed cache lifetime (12 hours) is used.
- * @return array
+ *                             is cached before it is retrieved again. When null
+ *                             or not a positive integer, the default feed cache
+ *                             lifetime (12 hours) is used.
+ * @return array|\WP_Error
  */
 function get_feed( $url, $cache_time = null ) {
 
-	// Per-request memoization via the (non-persistent) object cache.
+	/**
+	 * Filters whether feeds from this site's home or WordPress address are allowed.
+	 *
+	 * Disallowed by default, as with the core RSS block, since a page could end up
+	 * fetching itself.
+	 *
+	 * @since NEXT_VERSION
+	 *
+	 * @param bool   $allow Whether to allow the URL.
+	 * @param string $url   The feed URL.
+	 */
+	if ( is_site_url( $url ) && ! apply_filters( 'feed_block_allow_site_url', false, $url ) ) {
+		return new \WP_Error( 'feed_block_site_url', __( 'Adding a feed from this site\'s home page is not supported.', 'feed-block' ) );
+	}
+
+	// Use object cache if available.
 	$cached_json = wp_cache_get( $url, 'feed-block' );
 	if ( false !== $cached_json ) {
 		return $cached_json;
 	}
 
-	// Optionally override the feed cache lifetime for this fetch. The filter is
-	// scoped to this specific URL and removed immediately after fetching so it
-	// does not affect other feeds.
+	// Optionally override the feed cache lifetime for this fetch only. The
+	// filter is removed right after fetching so other feeds are unaffected. It
+	// ignores the second filter argument because core passes the URL when
+	// setting SimplePie's cache duration but a hashed name when setting the
+	// transient lifetime, and both should use the configured value.
 	$cache_filter = null;
 	if ( is_int( $cache_time ) && $cache_time > 0 ) {
-		$cache_filter = function ( $lifetime, $filter_url ) use ( $url, $cache_time ) {
-			return ( $filter_url === $url ) ? $cache_time : $lifetime;
+		$cache_filter = static function () use ( $cache_time ) {
+			return $cache_time;
 		};
-		add_filter( 'wp_feed_cache_transient_lifetime', $cache_filter, 10, 2 );
+		add_filter( 'wp_feed_cache_transient_lifetime', $cache_filter );
 	}
 
 	$feed = fetch_feed( $url );
 
 	if ( null !== $cache_filter ) {
-		remove_filter( 'wp_feed_cache_transient_lifetime', $cache_filter, 10 );
+		remove_filter( 'wp_feed_cache_transient_lifetime', $cache_filter );
 	}
 
 	if ( is_wp_error( $feed ) ) {
@@ -209,8 +222,10 @@ function get_feed( $url, $cache_time = null ) {
 	 */
 	$json = apply_filters( 'feed_block_feed', $json, $feed );
 
-	// Cache the feed.
-	wp_cache_set( $url, $json, 'feed-block' );
+	// Cache the parsed feed no longer than the feed itself, so a persistent
+	// object cache doesn't outlive the configured cache time.
+	$expire = ( is_int( $cache_time ) && $cache_time > 0 ) ? $cache_time : 43200; // 12 hours, the core default.
+	wp_cache_set( $url, $json, 'feed-block', $expire );
 
 	return $json;
 }
@@ -230,7 +245,7 @@ function get_item_image( $feed_item ) {
 		return $itunes_image[0]['attribs']['']['href'];
 	}
 
-	// Check for image enclosures, which includes media:content and Atom enclosure links.
+	// Check for image enclosures, including media:content and Atom enclosure links.
 	$enclosures = $feed_item->get_enclosures();
 	if ( ! empty( $enclosures ) ) {
 		foreach ( $enclosures as $enclosure ) {
@@ -244,7 +259,8 @@ function get_item_image( $feed_item ) {
 		}
 	}
 
-	// Check for item-level media:thumbnail. Some feeds (e.g. note.com) put the URL in the element text instead of a url attribute.
+	// Check for item-level media:thumbnail. Some feeds (e.g. note.com) put the URL
+	// in the element text instead of a url attribute.
 	$media_thumbnail = $feed_item->get_item_tags( SIMPLEPIE_NAMESPACE_MEDIARSS, 'thumbnail' );
 	if ( ! empty( $media_thumbnail[0]['attribs']['']['url'] ) ) {
 		return $media_thumbnail[0]['attribs']['']['url'];

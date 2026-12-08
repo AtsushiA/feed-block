@@ -11,6 +11,7 @@ use Mockery;
 use SimplePie\SimplePie;
 use WP_Mock;
 
+use function FeedBlock\Feed\get_context_cache_time;
 use function FeedBlock\Feed\get_feed;
 
 /**
@@ -28,23 +29,34 @@ class Test_Feed extends Test_Case {
 	protected $cache = array();
 
 	/**
+	 * Object cache expirations, keyed by group and key.
+	 *
+	 * @var array
+	 */
+	protected $expires = array();
+
+	/**
 	 * Mock fetching and caching, serving the main fixture.
 	 */
 	public function setUp(): void {
 		parent::setUp();
 
-		$this->cache = array();
+		$this->cache   = array();
+		$this->expires = array();
 		WP_Mock::userFunction( 'wp_cache_get' )->andReturnUsing(
 			function ( $key, $group ) {
 				return $this->cache[ $group ][ $key ] ?? false;
 			}
 		);
 		WP_Mock::userFunction( 'wp_cache_set' )->andReturnUsing(
-			function ( $key, $data, $group ) {
-				$this->cache[ $group ][ $key ] = $data;
+			function ( $key, $data, $group, $expire = 0 ) {
+				$this->cache[ $group ][ $key ]   = $data;
+				$this->expires[ $group ][ $key ] = $expire;
 				return true;
 			}
 		);
+		WP_Mock::userFunction( 'home_url' )->andReturn( 'https://site.test' );
+		WP_Mock::userFunction( 'site_url' )->andReturn( 'https://site.test/wp' );
 		WP_Mock::userFunction( 'is_wp_error' )->andReturnUsing(
 			function ( $thing ) {
 				return $thing instanceof \WP_Error;
@@ -194,5 +206,43 @@ class Test_Feed extends Test_Case {
 		$item = $this->get_item( 'iTunes image' );
 
 		$this->assertSame( 'Custom subtitle', $item['custom']['https://example.com/custom']['subtitle'] );
+	}
+
+	/**
+	 * Without a cache time, parsed feeds expire with the core default lifetime.
+	 */
+	public function test_default_cache_time() {
+		$this->expect_fetch();
+		get_feed( self::URL );
+
+		$this->assertSame( 12 * 3600, $this->expires['feed-block'][ self::URL ] );
+	}
+
+	/**
+	 * A cache time overrides the feed lifetime during the fetch only, and the
+	 * parsed feed expires with it.
+	 */
+	public function test_custom_cache_time() {
+		$feed = new SimplePie();
+		$feed->set_raw_data( file_get_contents( dirname( __DIR__ ) . '/fixtures/feed.xml' ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions.file_get_contents_file_get_contents
+		$feed->enable_cache( false );
+		$feed->init();
+
+		WP_Mock::expectFilterAdded( 'wp_feed_cache_transient_lifetime', WP_Mock\Functions::type( 'callable' ) );
+		WP_Mock::userFunction( 'remove_filter' )->once()->with( 'wp_feed_cache_transient_lifetime', Mockery::type( 'callable' ) );
+		WP_Mock::userFunction( 'fetch_feed' )->once()->with( self::URL )->andReturn( $feed );
+
+		get_feed( self::URL, 300 );
+
+		$this->assertSame( 300, $this->expires['feed-block'][ self::URL ] );
+	}
+
+	/**
+	 * The Feed Loop cache time context is converted from minutes to seconds.
+	 */
+	public function test_context_cache_time() {
+		$this->assertSame( 1800, get_context_cache_time( array( 'feed-block/cacheTime' => 30 ) ) );
+		$this->assertNull( get_context_cache_time( array( 'feed-block/cacheTime' => 0 ) ) );
+		$this->assertNull( get_context_cache_time( array() ) );
 	}
 }

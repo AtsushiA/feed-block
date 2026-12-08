@@ -13,7 +13,7 @@ import {
 } from '@wordpress/block-editor';
 import { Placeholder, Spinner } from '@wordpress/components';
 import { useSelect } from '@wordpress/data';
-import { memo, useEffect, useMemo, useState } from '@wordpress/element';
+import { memo, useMemo, useState } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 
 const TEMPLATE = [
@@ -83,15 +83,12 @@ export default function Edit( { clientId, context } ) {
 	const {
 		'feed-block/feedURL': feedURL,
 		'feed-block/itemsToShow': itemsToShow,
-		'feed-block/cacheTime': cacheTime,
 		'feed-block/displayLayout': {
 			type: layoutType = 'flex',
 			columns = 1,
 		} = {},
 	} = context;
 	const [ activeBlockContextId, setActiveBlockContextId ] = useState();
-	const [ feed, setFeed ] = useState( null );
-	const [ isLoading, setIsLoading ] = useState( true );
 
 	const { blocks } = useSelect(
 		( select ) => {
@@ -103,30 +100,19 @@ export default function Edit( { clientId, context } ) {
 		[ clientId ]
 	);
 
-	useEffect( () => {
-		// Fetch feed JSON from AJAX endpoint.
-		const fetchFeed = async () => {
-			const response = await fetch( ajaxurl, {
-				method: 'POST',
-				credentials: 'same-origin',
-				headers: {
-					'Content-Type': 'application/x-www-form-urlencoded',
-				},
-				body: new URLSearchParams( {
-					action: 'feed_block_get_feed',
-					url: feedURL,
-					cacheTime: cacheTime ?? '',
-					_ajax_nonce: feedBlock.nonce,
-				} ),
-			} );
-			const data = await response.json();
-			//console.log( data );
-			setFeed( data?.data );
-			setIsLoading( false );
-		};
-
-		fetchFeed();
-	}, [ feedURL, cacheTime ] );
+	// The feed-block store is registered by the Feed Loop block's script.
+	const { feed, error, isLoading } = useSelect(
+		( select ) => {
+			const { getFeed, getFeedError, hasFinishedResolution } =
+				select( 'feed-block' );
+			return {
+				feed: getFeed( feedURL ),
+				error: getFeedError( feedURL ),
+				isLoading: ! hasFinishedResolution( 'getFeed', [ feedURL ] ),
+			};
+		},
+		[ feedURL ]
+	);
 
 	const itemContexts = useMemo( () => {
 		const items = feed?.items?.slice( 0, itemsToShow );
@@ -142,6 +128,8 @@ export default function Edit( { clientId, context } ) {
 					value,
 				] )
 			);
+			// The whole item is used by block bindings.
+			result[ 'feed-block/item' ] = item;
 			// We need the item's ID for the key prop.
 			result.id = item.id;
 			return result;
@@ -157,7 +145,9 @@ export default function Edit( { clientId, context } ) {
 
 	if ( ! isLoading && ! feed?.items?.length ) {
 		return (
-			<p { ...blockProps }>{ __( 'No items found.', 'feed-block' ) }</p>
+			<p { ...blockProps }>
+				{ error || __( 'No items found.', 'feed-block' ) }
+			</p>
 		);
 	}
 
